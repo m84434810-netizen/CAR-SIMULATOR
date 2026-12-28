@@ -10,7 +10,7 @@
 </style>
 </head>
 <body>
-<div id="hud"><div class="top"><div class="brand">CAR / SIMULATOR<small>OPEN CITY DRIVE · PROTOTYPE 01</small></div><div class="pill" id="weather">CLEAR · DAY</div></div>
+<div id="loadError" style="display:none;position:fixed;z-index:100;inset:0;background:#101820;color:white;padding:28px;font:16px Arial;align-content:center;text-align:center"><h2>O‘YIN YUKLANMADI</h2><p id="loadErrorText">Grafika yuklanishida xatolik yuz berdi.</p><p>Internet aloqasini tekshiring yoki sahifani qayta oching.</p></div><script>window.addEventListener('error',e=>{const p=document.getElementById('loadError');if(p){p.style.display='grid';document.getElementById('loadErrorText').textContent=e.message||'3D modul yuklanmadi';}});window.addEventListener('unhandledrejection',e=>{const p=document.getElementById('loadError');if(p){p.style.display='grid';document.getElementById('loadErrorText').textContent=String(e.reason||'Modul xatosi');}});setTimeout(()=>{if(!window.__sceneReady){const p=document.getElementById('loadError');if(p){p.style.display='grid';document.getElementById('loadErrorText').textContent='3D sahna ishga tushmadi. Brauzer WebGL yoki internet modulini yuklay olmadi.';}}},9000);</script><div id="hud"><div class="top"><div class="brand">CAR / SIMULATOR<small>OPEN CITY DRIVE · PROTOTYPE 01</small></div><div class="pill" id="weather">CLEAR · DAY</div></div>
 <div class="actions"><button id="langBtn" onclick="setGameLang()">РУССКИЙ</button><button id="camera">CAMERA</button><button id="lights">LIGHTS: OFF</button><button id="weatherBtn">WEATHER</button><button id="nightBtn">NIGHT: OFF</button><button id="reset">RESET</button></div>
 <div class="hint">W / ↑ — gaz &nbsp; S / ↓ — tormoz<br>A D / ← → — boshqaruv &nbsp; C — kamera<br>Space — qo‘l tormozi · H — signal</div>
 <div class="speed"><b id="speed">0</b><span>KM/H</span><div class="gear" id="gear">GEAR 1</div></div>
@@ -20,7 +20,6 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9bb);scene.fog=new THREE.Fog(0x91a9bb,100,430);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
@@ -52,17 +51,7 @@ const mirror=box(.18,.08,.08,chrome,.82,1.55,-.2,car);mirror.rotation.z=-.12;
 // Moving traffic on the city grid
 const traffic=[];
 for(let n=0;n<14;n++){const g=new THREE.Group();const paint=mat([0x9b2525,0xb8bfc4,0x202a35,0x263e31,0xddd2b8][n%5],.3,.55);box(1.8,.48,3.8,paint,0,.58,0,g);box(1.5,.58,1.8,glass,0,1.05,-.1,g);for(const sx of [-.94,.94])for(const sz of [-1.2,1.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.18,12),rubber);w.rotation.z=Math.PI/2;w.position.set(sx,.3,sz);g.add(w)}const lane=n%2?12:-12;g.position.set(n%2?lane: -330+Math.random()*660,.02,n%2?-330+Math.random()*660:lane);g.rotation.y=n%2?Math.PI/2:0;scene.add(g);traffic.push({g,axis:n%2?"z":"x",dir:n%3?1:-1,speed:8+Math.random()*10})}
-const vehicleModel=new THREE.Group();car.add(vehicleModel);
-const gltfLoader=new GLTFLoader();
-gltfLoader.load('https://raw.githubusercontent.com/rami-maalouf/open-city-streets/main/deck/bmw-m3.glb',gltf=>{
- const model=gltf.scene;model.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const scale=4.65/Math.max(size.z,size.x);
- model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=1.15;}});
- vehicleModel.add(model);
- car.children.forEach(child=>{if(child!==vehicleModel && !child.isLight)child.visible=false;});
-},undefined,err=>console.warn('BMW model could not be loaded; using procedural fallback.',err));
+// Keep the built-in procedural sedan; avoid a second network model dependency.
 const head=new THREE.SpotLight(0xd5e9ff,0,85,Math.PI/7,.4,1.5);head.position.set(0,1.2,-1.9);head.target.position.set(0,0,-24);car.add(head,head.target);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c')toggleCamera()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
@@ -78,5 +67,5 @@ addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h')horn()});
 let last=performance.now();function animate(t){requestAnimationFrame(animate);let dt=Math.min((t-last)/1000,.04);last=t;if(rainFx.visible){rainFx.position.copy(car.position);const p=rainGeo.attributes.position;for(let i=0;i<rainCount;i++){p.array[i*3+1]-=dt*34;if(p.array[i*3+1]<0)p.array[i*3+1]=48}p.needsUpdate=true}
 if(window.gameStarted){for(const v of traffic){v.g.position[v.axis]+=v.dir*v.speed*dt;if(v.g.position[v.axis]>350)v.g.position[v.axis]=-350;if(v.g.position[v.axis]<-350)v.g.position[v.axis]=350}let gas=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,left=keys.a||keys.arrowleft,right=keys.d||keys.arrowright;let max=48;if(gas)speed=Math.min(max,speed+19*dt);else speed*=Math.pow(.986,dt*60);if(brake)speed=Math.max(-5,speed-35*dt);if(keys[' '])speed*=Math.pow(.92,dt*60);let steerInput=(right?1:0)-(left?1:0);steer=THREE.MathUtils.damp(steer,steerInput,.13,dt);steering.rotation.z=-steer*.55;for(const w of wheels){w.tire.rotation.x-=speed*dt*.8;w.rim.rotation.x-=speed*dt*.8;}car.rotation.y-=steer*dt*(.45+Math.abs(speed)/55);car.translateZ(-speed*dt*.34);car.position.x=THREE.MathUtils.clamp(car.position.x,-345,345);car.position.z=THREE.MathUtils.clamp(car.position.z,-345,345);for(const v of traffic){if(car.position.distanceTo(v.g.position)<3.1){speed*=.72;car.position.add(new THREE.Vector3().subVectors(car.position,v.g.position).normalize().multiplyScalar(.18));}}const kmh=Math.round(Math.abs(speed)*3.6);document.getElementById('speed').textContent=kmh;document.getElementById('gear').textContent='GEAR '+(speed<-.5?'R':kmh>145?'5':kmh>105?'4':kmh>65?'3':kmh>28?'2':'1');}
 let target;if(camMode===0)target=new THREE.Vector3(0,5.2,10);else if(camMode===1)target=new THREE.Vector3(0,2.4,-.1);else target=new THREE.Vector3(0,1.55,.55);let offset=target.clone().applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);let desired=car.position.clone().add(offset);camera.position.lerp(desired,.09);let look=car.position.clone().add(new THREE.Vector3(0,1,0));if(camMode===0)look.add(new THREE.Vector3(0,0,-8).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));else look.add(new THREE.Vector3(0,0,-18).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y));camera.lookAt(look);renderer.render(scene,camera)}
-requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+window.__sceneReady=true;document.getElementById('loadError').style.display='none';requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script></body></html>
