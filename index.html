@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>CAR-SIMULATOR</title>
+<meta name="theme-color" content="#080d13">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d13;color:#fff;font-family:Arial,sans-serif}canvas{display:block;position:fixed;inset:0;z-index:0}#hud{z-index:10}
 #hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:18px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:flex-start}.brand{font-weight:800;letter-spacing:3px;font-size:14px;text-shadow:0 2px 8px #000}.brand small{display:block;color:#9eb0c0;font-size:9px;letter-spacing:2px;margin-top:5px}.pill{background:#07111bcc;border:1px solid #ffffff24;border-radius:12px;padding:9px 13px;font-size:11px;color:#d7e2eb}.speed{position:absolute;right:24px;bottom:22px;width:148px;height:112px;border-radius:18px;background:#07111bdd;border:1px solid #ffffff30;display:grid;place-content:center;text-align:center;box-shadow:0 10px 40px #0008}.speed b{font-size:42px;line-height:1;font-variant-numeric:tabular-nums}.speed span{font-size:10px;letter-spacing:3px;color:#91a5b5;margin-top:7px}.gear{font-size:11px;color:#dce8f2;margin-top:5px;letter-spacing:2px}.hint{position:absolute;left:22px;bottom:26px;color:#d4e0e9;font-size:11px;line-height:1.8;text-shadow:0 2px 5px #000}.actions{position:absolute;top:68px;right:18px;display:flex;gap:8px;pointer-events:auto}.actions button,.touch button{background:#07111bd9;color:white;border:1px solid #ffffff40;border-radius:10px;padding:10px 13px;font-weight:700}.touch{display:none;position:absolute;bottom:24px;left:18px;right:185px;justify-content:space-between;pointer-events:auto}.touch .cluster{display:flex;gap:8px}.touch button{width:55px;height:55px;font-size:20px;touch-action:none}.touch .pedal{height:66px;width:58px;font-size:11px}.help{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#07111beF;border:1px solid #ffffff33;border-radius:16px;padding:22px 26px;max-width:330px;text-align:center;pointer-events:auto}.help h2{margin:0 0 8px;letter-spacing:2px}.help p{color:#b8c6d2;font-size:13px;line-height:1.6}.help button{background:#e7edf2;color:#111;border:0;border-radius:9px;padding:11px 20px;font-weight:800}
@@ -19,20 +22,44 @@
 <script>window.gameStarted=false;window.startGame=function(){window.gameStarted=true;document.getElementById("help").style.display="none"};window.gameLang="uz";window.setGameLang=function(){window.gameLang=window.gameLang==="uz"?"ru":"uz";var ru=window.gameLang==="ru";document.getElementById("langBtn").textContent=ru?"O‘ZBEKCHA":"РУССКИЙ";document.getElementById("helpText").textContent=ru?"Городской симулятор вождения. На компьютере используйте WASD или стрелки, на телефоне — экранные кнопки.":"Shahar ko‘chalarida haydash. Kompyuterda WASD yoki strelkalar, telefonda ekrandagi tugmalardan foydalaning.";document.getElementById("start").textContent=ru?"НАЧАТЬ ИГРУ":"HAYDASHNI BOSHLASH";document.getElementById("camera").textContent=ru?"КАМЕРА":"CAMERA";document.getElementById("lights").textContent=ru?"ФАРЫ: ВЫКЛ":"LIGHTS: OFF";document.getElementById("weatherBtn").textContent=ru?"ПОГОДА":"WEATHER";document.getElementById("nightBtn").textContent=ru?"НОЧЬ: ВЫКЛ":"NIGHT: OFF";document.getElementById("reset").textContent=ru?"СБРОС":"RESET";document.getElementById("weather").textContent=ru?"ЯСНО · ДЕНЬ":"CLEAR · DAY";document.querySelector(".hint").innerHTML=ru?"W / ↑ — газ &nbsp; S / ↓ — тормоз<br>A D / ← → — поворот &nbsp; C — камера<br>Space — ручной тормоз · H — сигнал":"W / ↑ — gaz &nbsp; S / ↓ — tormoz<br>A D / ← → — boshqaruv &nbsp; C — kamera<br>Space — qo‘l tormozi · H — signal";};</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+let THREE;
+try { THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'); }
+catch (firstError) {
+  try { THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js'); }
+  catch (secondError) {
+    const p=document.getElementById('loadError');
+    p.style.display='grid';
+    document.getElementById('loadErrorText').textContent='3D kutubxonasi internetdan yuklanmadi. Internet yoki CDN bloklangan.';
+    throw secondError;
+  }
+}
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9bb);scene.fog=new THREE.Fog(0x91a9bb,100,430);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
+let renderer;
+try {
+  renderer=new THREE.WebGLRenderer({antialias:false, powerPreference:'default', failIfMajorPerformanceCaveat:false});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=false;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.15;
+  document.body.appendChild(renderer.domElement);
+} catch (webglError) {
+  const p=document.getElementById('loadError');
+  p.style.display='grid';
+  document.getElementById('loadErrorText').textContent='Brauzer WebGL 3D grafikani ishga tushira olmadi. Chrome’da apparat tezlatishni yoqing yoki boshqa qurilmada oching.';
+  throw webglError;
+}
 scene.add(new THREE.HemisphereLight(0xdcecff,0x56606a,2.1));const sun=new THREE.DirectionalLight(0xffedcf,3.2);sun.position.set(-80,130,60);sun.castShadow=false;scene.add(sun);
 const mat=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
 const asphalt=mat(0x252b31,.95),line=mat(0xe4e0ce),side=mat(0x555c60),glass=mat(0x182d3b,.22,.65),rubber=mat(0x080a0c),body=mat(0x182b3b,.27,.72),chrome=mat(0x9caab3,.2,.85),lamp= new THREE.MeshStandardMaterial({color:0xd9f0ff,emissive:0x9ccfff,emissiveIntensity:0});
 // City street grid
-for(let p=-315;p<=315;p+=84){box(12,.13,700,asphalt,p,-.075,0);box(700,.13,12,asphalt,0,-.075,p);for(let q=-340;q<=340;q+=14){box(.12,.012,2.5,line,p,.005,q);box(2.5,.012,.12,line,q,.005,p)}}
+for(let p=-315;p<=315;p+=84){box(12,.13,700,asphalt,p,-.075,0);box(700,.13,12,asphalt,0,-.075,p)}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),mat(0x65705f));ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;scene.add(ground);
 function box(w,h,d,material,x,y,z,parent=scene){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 box(18,.12,700,asphalt,0,-.08,0);box(700,.12,18,asphalt,0,-.08,0);
-for(let i=-340;i<=340;i+=7){box(.12,.012,2.8,line,0,.0,i);box(2.8,.012,.12,line,i,.0,0)}
-for(let i=-330;i<=330;i+=84)for(let j=-330;j<=330;j+=84){if(Math.abs(i)<35||Math.abs(j)<35)continue;let h=12+Math.random()*48,w=15+Math.random()*12,d=15+Math.random()*12;let colors=[0x747c82,0x8d8980,0x555f68,0xa49a8a,0x626d72];let b=box(w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]),i,h/2,j);b.material.roughness=.86;for(let y=4;y<h-2;y+=8)for(let x=-w/2+2;x<w/2-1;x+=6){let win=box(.9,1.5,.08,mat(0x344d5b,.4,.25),x,y-h/2,d/2+.045,b);win.castShadow=false}}
+for(let i=-315;i<=315;i+=84){box(.18,.015,700,line,0,.005,i);box(700,.015,.18,line,i,.005,0)}
+for(let i=-330;i<=330;i+=84)for(let j=-330;j<=330;j+=84){if(Math.abs(i)<35||Math.abs(j)<35)continue;let h=12+Math.random()*48,w=15+Math.random()*12,d=15+Math.random()*12;let colors=[0x747c82,0x8d8980,0x555f68,0xa49a8a,0x626d72];let b=box(w,h,d,mat(colors[Math.floor(Math.random()*colors.length)]),i,h/2,j);b.material.roughness=.86;}
 const rainGeo=new THREE.BufferGeometry();const rainCount=1100;const rainPos=new Float32Array(rainCount*3);for(let i=0;i<rainCount;i++){rainPos[i*3]=(Math.random()-.5)*100;rainPos[i*3+1]=Math.random()*48;rainPos[i*3+2]=(Math.random()-.5)*100}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rainFx=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc7d9e8,size:.12,transparent:true,opacity:.55}));rainFx.visible=false;scene.add(rainFx);
 const car=new THREE.Group();scene.add(car);
 box(2.05,.48,4.65,body,0,.72,0,car);box(1.72,.72,2.25,glass,0,1.28,-.15,car);box(1.92,.12,1.05,body,0,1.68,.15,car);box(1.88,.12,.65,body,0,1.68,-1.05,car);
