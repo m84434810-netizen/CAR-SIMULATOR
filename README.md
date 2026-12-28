@@ -4,6 +4,7 @@ A browser-based 3D city-driving prototype, built as the first playable foundatio
 
 ## Current prototype
 - Procedural city blocks and a connected street grid
+- Detailed BMW M3 GLB model loaded from the Open City Streets project (requires internet)
 - Player-controlled sedan with acceleration, braking and steering
 - Traffic vehicles moving through the city
 - Third-person, hood and cockpit camera modes with dashboard and animated steering wheel
@@ -33,4 +34,4 @@ A GitHub Actions workflow is included at `.github/workflows/deploy-pages.yml` to
 4. Optimize and test on desktop and mobile devices.
 5. Evaluate Android/iOS packaging and store requirements.
 
-This is an early prototype, not a finished commercial game. Features must be tested before being marked complete.
+This is still an early prototype, not a finished commercial game or a GTA-level simulation. The current city remains procedural and vehicle physics are simplified. Review `ASSET_CREDITS.md` before any public/commercial distribution; the upstream BMW model's separate redistribution terms need confirmation. Features must be tested before being marked complete.
