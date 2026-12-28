@@ -6,8 +6,9 @@ A browser-based 3D city-driving prototype, built as the first playable foundatio
 - Procedural city blocks and a connected street grid
 - Player-controlled sedan with acceleration, braking and steering
 - Traffic vehicles moving through the city
-- Third-person, hood and cockpit camera modes
-- Speed display in km/h
+- Third-person, hood and cockpit camera modes with dashboard and animated steering wheel
+- Speed display in km/h with a live gear indicator
+- Basic traffic collision response
 - Headlights, rain/cloud mode and day/night toggle
 - Keyboard and touchscreen controls
 
@@ -23,7 +24,7 @@ A browser-based 3D city-driving prototype, built as the first playable foundatio
 Open `index.html` in a modern browser with internet access. The prototype loads Three.js from jsDelivr, so the first load requires a network connection. WebGL must be enabled.
 
 ## Deployment
-A GitHub Actions workflow is included at `.github/workflows/deploy-pages.yml` to publish the static site to GitHub Pages on pushes to `main`. The Pages deployment must complete successfully before the public game URL becomes available.
+A GitHub Actions workflow is included at `.github/workflows/deploy-pages.yml` to publish the static site to GitHub Pages on pushes to `main`. If the workflow reports that the Pages site cannot be created, open **Settings → Pages** in the repository and set the build source to **GitHub Actions**, then rerun the workflow. The public game URL is `https://m84434810-netizen.github.io/CAR-SIMULATOR/` once deployment succeeds.
 
 ## Roadmap
 1. Replace procedural placeholder car with a detailed licensed vehicle model.
