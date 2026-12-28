@@ -16,8 +16,10 @@
 <div class="speed"><b id="speed">0</b><span>KM/H</span><div class="gear" id="gear">GEAR 1</div></div>
 <div class="touch"><div class="cluster"><button data-key="a">◀</button><button data-key="d">▶</button></div><div class="cluster"><button class="pedal" data-key="s">BRAKE</button><button class="pedal" data-key="w">GAS</button></div></div>
 <div class="help" id="help"><h2>CAR-SIMULATOR</h2><p>Shahar ko‘chalarida haydash prototipi. Kompyuterda WASD yoki strelkalar, telefonda ekrandagi tugmalardan foydalaning.</p><button id="start">HAYDASHNI BOSHLASH</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x91a9bb);scene.fog=new THREE.Fog(0x91a9bb,100,430);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.appendChild(renderer.domElement);
@@ -49,6 +51,17 @@ const mirror=box(.18,.08,.08,chrome,.82,1.55,-.2,car);mirror.rotation.z=-.12;
 // Moving traffic on the city grid
 const traffic=[];
 for(let n=0;n<14;n++){const g=new THREE.Group();const paint=mat([0x9b2525,0xb8bfc4,0x202a35,0x263e31,0xddd2b8][n%5],.3,.55);box(1.8,.48,3.8,paint,0,.58,0,g);box(1.5,.58,1.8,glass,0,1.05,-.1,g);for(const sx of [-.94,.94])for(const sz of [-1.2,1.2]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.29,.29,.18,12),rubber);w.rotation.z=Math.PI/2;w.position.set(sx,.3,sz);g.add(w)}const lane=n%2?12:-12;g.position.set(n%2?lane: -330+Math.random()*660,.02,n%2?-330+Math.random()*660:lane);g.rotation.y=n%2?Math.PI/2:0;scene.add(g);traffic.push({g,axis:n%2?"z":"x",dir:n%3?1:-1,speed:8+Math.random()*10})}
+const vehicleModel=new THREE.Group();car.add(vehicleModel);
+const gltfLoader=new GLTFLoader();
+gltfLoader.load('https://raw.githubusercontent.com/rami-maalouf/open-city-streets/main/deck/bmw-m3.glb',gltf=>{
+ const model=gltf.scene;model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const scale=4.65/Math.max(size.z,size.x);
+ model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=1.15;}});
+ vehicleModel.add(model);
+ car.children.forEach(child=>{if(child!==vehicleModel)child.visible=false;});
+},undefined,err=>console.warn('BMW model could not be loaded; using procedural fallback.',err));
 const head=new THREE.SpotLight(0xd5e9ff,0,85,Math.PI/7,.4,1.5);head.position.set(0,1.2,-1.9);head.target.position.set(0,0,-24);car.add(head,head.target);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c')toggleCamera()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
