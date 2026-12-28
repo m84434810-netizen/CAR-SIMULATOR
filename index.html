@@ -60,7 +60,7 @@ gltfLoader.load('https://raw.githubusercontent.com/rami-maalouf/open-city-street
  model.scale.setScalar(scale);model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material)o.material.envMapIntensity=1.15;}});
  vehicleModel.add(model);
- car.children.forEach(child=>{if(child!==vehicleModel)child.visible=false;});
+ car.children.forEach(child=>{if(child!==vehicleModel && !child.isLight)child.visible=false;});
 },undefined,err=>console.warn('BMW model could not be loaded; using procedural fallback.',err));
 const head=new THREE.SpotLight(0xd5e9ff,0,85,Math.PI/7,.4,1.5);head.position.set(0,1.2,-1.9);head.target.position.set(0,0,-24);car.add(head,head.target);
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c')toggleCamera()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
